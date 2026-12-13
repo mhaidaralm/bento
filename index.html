@@ -43,6 +43,25 @@
         </div>
       </article>
 
+      <!-- Bento 02: high performance -->
+      <article class="card perf">
+        <div class="card-copy">
+          <h3>Fast by default</h3>
+          <p>Every request is answered from the closest edge, in single-digit milliseconds.</p>
+        </div>
+        <div class="gauge-wrap">
+          <svg id="gauge" viewBox="0 0 240 240" aria-hidden="true"></svg>
+          <div class="gauge-read"><b id="gaugeMs">12</b><span>ms</span><em>p95 latency</em></div>
+        </div>
+        <ul class="lanes" id="lanes" aria-hidden="true"></ul>
+        <div class="perf-tiles">
+          <div><b id="pTtfb">38</b><span>ms TTFB</span></div>
+          <div><b id="pHit">98.7</b><span>% cache hit</span></div>
+          <div><b id="pRps">42.1</b><span>k req/s</span></div>
+        </div>
+        <svg class="perf-spark" id="perfSpark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </article>
+
       <!-- Live counter -->
       <article class="card stat">
         <div class="label">Threats blocked <span class="muted">· 24h</span></div>
@@ -80,5 +99,6 @@
 
   <script src="cpu.js"></script>
   <script src="main.js"></script>
+  <script src="perf.js"></script>
 </body>
 </html>

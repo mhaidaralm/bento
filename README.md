@@ -1,8 +1,9 @@
-# Bento 01 · Security
+# Bento
 
-A security bento grid. The hero card shows threats (bug, virus, injection, attack icons)
-built from red particles. They fly toward the edge firewall and disintegrate on contact
-with its shield, while a green pulse carries clean traffic on to the "Secure" badge.
+Security-themed bento cards, built with plain HTML, CSS and canvas (no dependencies).
+
+- **Bento 01 · Edge firewall:** a glass CPU in the middle of radar rings. Threats fly in along the lines and shatter into ASCII when they touch a defense node; visitors slide in underneath the CPU.
+- **Bento 02 · Fast by default:** a live latency gauge, request lanes and vitals.
 
 ## Run locally
 
@@ -10,13 +11,4 @@ with its shield, while a green pulse carries clean traffic on to the "Secure" ba
 npm run dev
 ```
 
-Then open http://localhost:5173.
-
-No dependencies: plain HTML, CSS and a canvas particle system in `main.js`.
-
-## Files
-
-- `index.html`: bento grid markup
-- `styles.css`: card, browser mock and layout styles
-- `main.js`: particle threats, dissolve physics, shield/impact feedback, live counters
-- `server.js`: tiny static server used by `npm run dev`
+Open http://localhost:5173. Add `?fx=pixel` for the pixel-shatter variant.

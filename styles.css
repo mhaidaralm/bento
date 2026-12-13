@@ -118,8 +118,28 @@ header p {
 }
 .cpu svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
+/* ---------- Bento 02: performance ---------- */
+.perf { grid-row: span 2; display: flex; flex-direction: column; min-height: 820px; }
+.gauge-wrap { position: relative; width: min(260px, 78%); aspect-ratio: 1; margin: 18px auto 0; }
+.gauge-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.gauge-read { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.gauge-read b { font-size: 54px; font-weight: 600; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.gauge-read span { position: absolute; left: calc(50% + 40px); top: calc(50% - 8px); font-size: 15px; color: var(--muted); }
+.gauge-read em { font-style: normal; margin-top: 8px; font: 500 11px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.lanes { list-style: none; padding: 0 22px; margin: 22px 0 0; display: flex; flex-direction: column; gap: 9px; }
+.lane { display: grid; grid-template-columns: 112px 1fr 42px; white-space: nowrap; gap: 10px; align-items: center; font: 500 11px var(--mono); color: var(--muted); }
+.lane .track { position: relative; height: 8px; border-radius: 4px; background: #f0f2f1; overflow: hidden; }
+.lane .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 4px; background: linear-gradient(90deg, rgba(76,201,165,.25), #22b66a 70%, #8fd418); }
+.lane .ms { text-align: right; color: #4b5563; font-variant-numeric: tabular-nums; }
+.perf-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 22px; margin-top: 20px; }
+.perf-tiles div { border: 1px solid #eceef0; border-radius: 12px; padding: 10px 12px; }
+.perf-tiles b { font-size: 20px; font-weight: 600; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.perf-tiles span { display: block; margin-top: 2px; font-size: 11px; color: var(--muted); }
+.perf-spark { margin: auto 0 0; width: 100%; height: 72px; padding: 0; display: block; }
+
 /* ---------- Stat card ---------- */
 .stat, .log { padding: 22px 22px 0; display: flex; flex-direction: column; }
+.log { grid-column: span 2; }
 .big {
   margin-top: 14px;
   font-size: 46px; font-weight: 600; letter-spacing: -.045em;
@@ -205,9 +225,12 @@ header p {
 @media (max-width: 960px) {
   .grid { grid-template-columns: 1fr 1fr; }
   .hero { grid-column: span 2; grid-row: auto; }
+  .perf { grid-column: span 2; grid-row: auto; min-height: 640px; }
+  .log { grid-column: span 1; }
 }
 @media (max-width: 640px) {
   .grid { grid-template-columns: 1fr; }
   .hero { grid-column: auto; min-height: 620px; }
+  .perf, .log { grid-column: auto; }
   .stat, .log { min-height: 300px; }
 }
