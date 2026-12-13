@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bento 01 · Security</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <span class="eyebrow">Bento 01 · Security</span>
+      <h1>Threats dissolve before they ever reach your app.</h1>
+      <p>Every request is inspected at the edge. Malicious traffic hits the firewall and falls apart on contact, while clean traffic flows straight through.</p>
+    </header>
+
+    <section class="grid">
+      <!-- Hero: app in the middle, defenses on the rings, threats dissolve on contact -->
+      <article class="card hero">
+        <div class="card-copy">
+          <h3>Edge firewall</h3>
+          <p>Bots, injections and malware are stopped at the perimeter, milliseconds before your origin.</p>
+        </div>
+        <div class="stage" id="stage">
+          <svg id="rings" aria-hidden="true"></svg>
+
+          <div class="browser" id="browser" aria-hidden="true">
+            <div class="chrome">
+              <i class="dot r"></i><i class="dot y"></i><i class="dot g"></i>
+              <div class="url">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg>
+                app.bento.dev
+              </div>
+            </div>
+            <div class="bbody">
+              <div class="side">
+                <div class="sk" style="width:80%"></div>
+                <div class="sk" style="width:60%"></div>
+                <div class="sk" style="width:70%"></div>
+                <div class="sk" style="width:50%"></div>
+                <div class="sk side-bottom" style="width:65%"></div>
+              </div>
+              <div class="bmain">
+                <div class="sk" style="width:30%;height:6px"></div>
+                <div class="tiles">
+                  <div class="tile"><b>1.7m</b><span>Requests</span></div>
+                  <div class="tile"><b id="tileBlocked">320</b><span>Blocked</span></div>
+                  <div class="tile"><b>5.2%</b><span>Bot traffic</span></div>
+                  <div class="tile"><b id="tileUsers">8.1k</b><span>Users</span></div>
+                </div>
+                <div class="chart"><svg id="miniChart" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
+              </div>
+            </div>
+          </div>
+
+          <canvas id="fx" aria-hidden="true"></canvas>
+          <div id="nodes" aria-hidden="true"></div>
+
+          <div class="pill secure" id="secure">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 4.4-3 7.9-7 9.8-4-1.9-7-5.4-7-9.8V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
+            Secure
+          </div>
+          <div class="pill workers" id="workers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l-5 7 5 7M15 5l5 7-5 7"/></svg>
+            Workers
+          </div>
+        </div>
+      </article>
+
+      <!-- Live counter -->
+      <article class="card stat">
+        <div class="label">Threats blocked <span class="muted">· 24h</span></div>
+        <div class="big" id="count">12,847</div>
+        <div class="delta"><span id="sessionCount">+0</span> since you opened this page</div>
+        <div class="bars" id="bars"></div>
+      </article>
+
+      <!-- Live log -->
+      <article class="card log">
+        <div class="label"><i class="live"></i>Live activity</div>
+        <ul id="log"></ul>
+      </article>
+
+      <!-- Small cards -->
+      <article class="card small">
+        <div class="label">Inspection latency</div>
+        <div class="mid"><b>12</b><span>ms p95</span></div>
+        <svg class="spark" id="spark" viewBox="0 0 200 48" preserveAspectRatio="none"></svg>
+      </article>
+
+      <article class="card small">
+        <div class="label">Edge regions</div>
+        <div class="mid"><b>38</b><span>cities</span></div>
+        <div class="dots" id="dots"></div>
+      </article>
+
+      <article class="card small">
+        <div class="label">Uptime · 90 days</div>
+        <div class="mid"><b>99.999</b><span>%</span></div>
+        <div class="ticks" id="ticks"></div>
+      </article>
+    </section>
+  </main>
+
+  <script src="main.js"></script>
+</body>
+</html>

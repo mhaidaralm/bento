@@ -1,0 +1,9 @@
+{
+  "name": "bento-1",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Security bento card: threats dissolve into particles when they hit the edge firewall.",
+  "scripts": {
+    "dev": "node server.js"
+  }
+}
