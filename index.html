@@ -10,6 +10,15 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- shared gradient for the ring-node icons (green → lime, top to bottom) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="nodeGrad" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21">
+        <stop offset="0" stop-color="#119a55"/>
+        <stop offset="1" stop-color="#8fd418"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <main class="wrap">
     <header>
       <span class="eyebrow">Bento 01 · Security</span>
@@ -31,15 +40,6 @@
 
           <canvas id="fx" aria-hidden="true"></canvas>
           <div id="nodes" aria-hidden="true"></div>
-
-          <div class="pill secure" id="secure">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.2c0 4.4-3 7.9-7 9.8-4-1.9-7-5.4-7-9.8V6z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg>
-            Secure
-          </div>
-          <div class="pill workers" id="workers">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l-5 7 5 7M15 5l5 7-5 7"/></svg>
-            Workers
-          </div>
         </div>
       </article>
 

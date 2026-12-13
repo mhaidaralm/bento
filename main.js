@@ -23,12 +23,12 @@
   const cpuGlow = $('#cpuGlow');
   const cpuLed = $('#cpuLed');
   const cpuLedGlow = $('#cpuLedGlow');
-  const cpuDots = [...cpuSvg.querySelectorAll('.cpu-dot')];
-  const secureEl = $('#secure');
-  const workersEl = $('#workers');
 
   const RED = 'rgb(232, 30, 37)';
-  const GREEN = '#22c55e';
+  // green accent, like the reference: icons run green → lime, arcs fade green → soft teal
+  const ACCENT = '#22b66a';
+  const ARC_MID = (a) => `rgba(34,182,106,${a.toFixed(3)})`;
+  const ARC_END = (a) => `rgba(76,201,165,${a.toFixed(3)})`;
   const NODE_R = 26;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -56,7 +56,7 @@
     code: 'M8 7l-5 5 5 5M16 7l5 5-5 5M13.6 4.5l-3.2 15',
     skull: 'M12 3a7.5 7.5 0 0 0-4.5 13.5V20h9v-3.5A7.5 7.5 0 0 0 12 3zM9.2 11.2h.01M14.8 11.2h.01M10.5 20v-2.2M13.5 20v-2.2',
   };
-  // defenses + users (drawn green, in DOM)
+  // defenses + users (drawn with the green gradient, in DOM)
   const D_ICONS = {
     shield: 'M12 3l7 3v5.2c0 4.4-3 7.9-7 9.8-4-1.9-7-5.4-7-9.8V6zM9 12l2.2 2.2L15.5 10',
     wall: 'M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM3 8.5h18M3 12.5h18M3 16.5h18M9 8.5v4M15 8.5v4M12 12.5v4M7.5 16.5V20M16.5 16.5V20',
@@ -67,6 +67,7 @@
   const ALL_ICONS = { ...T_ICONS, ...D_ICONS };
   const svgIcon = (k, sw = 2) =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${ALL_ICONS[k]}"/></svg>`;
+  const userPath = new Path2D(D_ICONS.user);
   const paths = Object.fromEntries(Object.entries(T_ICONS).map(([k, d]) => [k, new Path2D(d)]));
 
   const THREATS = [
@@ -80,7 +81,7 @@
     { name: 'Exploit kit', icon: 'skull' },
     { name: 'Credential stuffing', icon: 'ghost' },
   ];
-  const DEFENSES = ['shield', 'wall', 'globe', 'ban'];
+  const DEFENSES = ['shield', 'wall', 'ban'];
 
   /* ------------------------------------------------------------------ */
   /* Threat pixels: the outlined icon (and its aim arc), as red pixels    */
@@ -100,7 +101,7 @@
     sctx.lineCap = 'round';
     sctx.lineJoin = 'round';
     sctx.lineWidth = 1.6;
-    sctx.beginPath(); sctx.arc(0, 0, ICON_R + 7, dir - 0.5, dir + 0.5); sctx.stroke();
+    sctx.beginPath(); sctx.arc(0, 0, RING_R, dir - 0.55, dir + 0.55); sctx.stroke();
     sctx.translate(-12, -12);
     sctx.lineWidth = 1.8;
     sctx.stroke(paths[kind]);
@@ -139,7 +140,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     const O = { x: W / 2, y: H / 2 };
-    const bw = clamp(W * 0.38, 200, 290);
+    const bw = clamp(W * 0.28, 160, 206);   // ~82% of the previous size
     const bh = Math.round(bw * CPU_ASPECT);
     cpuWrap.style.width = bw + 'px';
     cpuWrap.style.height = bh + 'px';
@@ -147,29 +148,29 @@
 
     // the ring the defenses live on: clear of the CPU, with room outside for threats
     const halfDiag = Math.hypot(bw / 2, bh / 2);
-    const R0 = Math.max(halfDiag + 34, Math.min(W, H) / 2 - 92);
-    G = { O, bw, bh, R0, box: { l: O.x - bw / 2, r: O.x + bw / 2, t: O.y - bh / 2, b: O.y + bh / 2 } };
-
-    place(secureEl, O.x, O.y - bh / 2 - 36);
-    place(workersEl, O.x, O.y + bh / 2 + 42);
+    const R0 = halfDiag + 36;      // close in around the CPU
+    // three evenly spaced rings: near (the node ring, close to the CPU), middle, and outer.
+    // Spread them as wide as the card allows so threats have a real approach from the outer ring.
+    const gap = clamp((Math.min(W, H) / 2 - 20 - R0) / 2, 50, 95);
+    const radii = [R0, R0 + gap, R0 + gap * 2];
+    G = { O, bw, bh, R0, outer: radii[2], box: { l: O.x - bw / 2, r: O.x + bw / 2, t: O.y - bh / 2, b: O.y + bh / 2 } };
 
     const n = (v) => v.toFixed(1);
-    const radii = [0.7, 1, 1.36, 1.78, 2.3].map((k) => R0 * k);
     const far = Math.hypot(W, H);
     let s = '';
-    for (let k = 0; k < 12; k++) {
-      const a = (k * Math.PI) / 6 + Math.PI / 12;
-      s += `<line x1="${n(O.x)}" y1="${n(O.y)}" x2="${n(O.x + Math.cos(a) * far)}" y2="${n(O.y + Math.sin(a) * far)}" stroke="#eceeed"/>`;
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;   // | - and X through the centre
+      s += `<line x1="${n(O.x)}" y1="${n(O.y)}" x2="${n(O.x + Math.cos(a) * far)}" y2="${n(O.y + Math.sin(a) * far)}" stroke="#f0f1f1"/>`;
     }
     radii.forEach((rr) => {
-      s += `<circle cx="${n(O.x)}" cy="${n(O.y)}" r="${n(rr)}" fill="none" stroke="#e7eae8"/>`;
+      s += `<circle cx="${n(O.x)}" cy="${n(O.y)}" r="${n(rr)}" fill="none" stroke="#ebedec"/>`;
     });
-    for (let k = 0; k < 12; k++) {
-      const a = (k * Math.PI) / 6 + Math.PI / 12;
-      [radii[1], radii[2], radii[3]].forEach((rr, i) => {
-        if ((k + i) % 2) return;
-        s += `<circle cx="${n(O.x + Math.cos(a) * rr)}" cy="${n(O.y + Math.sin(a) * rr)}" r="3.5" fill="#fff" stroke="#dde1df"/>`;
-      });
+    // dots only where the lines cross the node ring; a white halo opens a small gap in the lines
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4;
+      const x = n(O.x + Math.cos(a) * R0), y = n(O.y + Math.sin(a) * R0);
+      s += `<circle cx="${x}" cy="${y}" r="6.5" fill="#fff"/>
+        <circle cx="${x}" cy="${y}" r="3.6" fill="#fff" stroke="#e1e4e3"/>`;
     }
     ringsEl.innerHTML = s;
   }
@@ -191,7 +192,7 @@
   function makeNode(icon, x, y) {
     const el = document.createElement('div');
     el.className = 'node';
-    el.innerHTML = svgIcon(icon, 1.8);
+    el.innerHTML = svgIcon(icon, 1.8).replace('stroke="currentColor"', 'stroke="url(#nodeGrad)"');
     place(el, x, y);
     el.style.transform = 'scale(0)';
     nodesEl.appendChild(el);
@@ -201,26 +202,60 @@
   // pop in with a little overshoot, hold, shrink out; optional recoil offset
   const backOut = (t) => { t = clamp(t, 0, 1); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
   function styleNode(el, age, outAt, kx = 0, ky = 0, squash = 0) {
-    const sIn = backOut(age / 0.32);
+    const sIn = backOut(age / 0.3);         // the circle grows from a tiny dot to full size first
     const out = clamp((age - outAt) / 0.24, 0, 1);
     const s = sIn * (1 - out * 0.6) * (1 - squash);
     el.style.transform = `translate(${kx.toFixed(2)}px, ${ky.toFixed(2)}px) scale(${s.toFixed(3)})`;
-    el.style.opacity = (clamp(age / 0.12, 0, 1) * (1 - out)).toFixed(3);
+    el.style.opacity = (clamp(age / 0.08, 0, 1) * (1 - out)).toFixed(3);
+    const ic = el.firstElementChild;
+    if (ic) {
+      // same moment and pace as the circle: the icon fades in while the circle grows
+      const q = clamp(age / 0.3, 0, 1);
+      ic.style.opacity = clamp(q * 1.4, 0, 1).toFixed(3);
+      ic.style.transform = '';
+    }
   }
 
   function drawArc(theta, half, alpha) {
     if (half <= 0.002 || alpha <= 0.01) return;
     const { O, R0 } = G;
-    const N = 18;
+    const a0 = theta - half, span = 2 * half;
     ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = GREEN;
+    ctx.lineCap = 'butt';
+    ctx.globalAlpha = 1;
+
+    if (ctx.createConicGradient) {
+      // two strokes with white space around the node: each is solid next to the gap and fades out away from the node
+      const gap = (NODE_R + 9) / R0;
+      const len = half - gap;
+      if (len <= 0.004) return;
+      const f = len / (Math.PI * 2);
+      const left = ctx.createConicGradient(theta - half, O.x, O.y);
+      left.addColorStop(0, ARC_END(0));
+      left.addColorStop(f * 0.5, ARC_MID(alpha * 0.35));
+      left.addColorStop(f, ARC_MID(alpha));
+      left.addColorStop(1, ARC_MID(alpha));
+      ctx.strokeStyle = left;
+      ctx.beginPath(); ctx.arc(O.x, O.y, R0, theta - half, theta - gap); ctx.stroke();
+      const right = ctx.createConicGradient(theta + gap, O.x, O.y);
+      right.addColorStop(0, ARC_MID(alpha));
+      right.addColorStop(f * 0.5, ARC_MID(alpha * 0.35));
+      right.addColorStop(f, ARC_END(0));
+      right.addColorStop(1, ARC_END(0));
+      ctx.strokeStyle = right;
+      ctx.beginPath(); ctx.arc(O.x, O.y, R0, theta + gap, theta + half); ctx.stroke();
+      return;
+    }
+
+    // fallback: fine butt-capped steps (no overlaps, so no visible seams)
+    const N = 48;
+    ctx.strokeStyle = ACCENT;
     for (let i = 0; i < N; i++) {
-      const u0 = i / N, u1 = (i + 1) / N;
-      const fade = 1 - Math.abs((u0 + u1) / 2 - 0.5) * 2;     // bright at the node, fading at both ends
-      ctx.globalAlpha = alpha * Math.pow(fade, 0.8);
+      const u = (i + 0.5) / N;
+      const k = clamp((0.5 - Math.abs(u - 0.5)) / 0.2, 0, 1);
+      ctx.globalAlpha = alpha * k;
       ctx.beginPath();
-      ctx.arc(O.x, O.y, R0, theta - half + 2 * half * u0, theta - half + 2 * half * u1 + 0.004);
+      ctx.arc(O.x, O.y, R0, a0 + span * (i / N), a0 + span * ((i + 1) / N));
       ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -229,13 +264,47 @@
   /* ------------------------------------------------------------------ */
   /* Attack: defense pops up, threat appears, closes in, pixel-dissolves */
   /* ------------------------------------------------------------------ */
+  // how a threat breaks apart: 'ascii' (default) turns the icon into scrambling characters;
+  // open the page with ?fx=pixel for the pixel-glyph version instead
+  const FX = new URLSearchParams(location.search).get('fx') === 'pixel' ? 'pixel' : 'ascii';
+  const CELL = 5.4;                                   // character grid size (px)
+  const GLYPHS = '#%&@$*+=<>/\\|01x?!:;';
+  const snap = (v) => Math.round(v / CELL) * CELL;
+
+  // re-sample the icon into a character grid, scaled up so the burst is as big as the node it
+  // hit (same diameter), and nudged outward along u so it sits just outside that node
+  function toGlyphs(parts, u) {
+    const icon = parts.filter((p) => Math.hypot(p.ox, p.oy) < ICON_R + 3);   // icon only, not the aim arc
+    const ext = Math.max(...icon.map((p) => Math.max(Math.abs(p.ox), Math.abs(p.oy)))) || ICON_R;
+    const S = NODE_R / ext;
+    const shift = 6;
+    const cells = new Map();
+    for (const p of icon) {
+      const x = p.ox * S + u.x * shift, y = p.oy * S + u.y * shift;
+      const k = Math.round(x / CELL) + ',' + Math.round(y / CELL);
+      cells.set(k, (cells.get(k) || 0) + 1);
+    }
+    const out = [];
+    for (const [k, n] of cells) {
+      if (n < 1) continue;
+      const [gx, gy] = k.split(',').map(Number);
+      out.push({
+        ox: gx * CELL, oy: gy * CELL, x: 0, y: 0, vx: 0, vy: 0,
+        free: false, at: 0, life: 0, max: rand(0.55, 1.05), a: rand(0.8, 1),
+        ch: pick(GLYPHS), swap: rand(0.03, 0.09),
+      });
+    }
+    return out;
+  }
+
   // timeline (seconds): icon appears → flies in as an outline → touches the node → crumbles into pixels
-  const T_NODE = 0.12;            // defense node pops up
   const T_APPEAR = 0.25;          // outline icon fully visible
-  const T_HIT = 1.05;             // icon touches the node
+  const T_HIT = 1.12;             // icon touches the node (after its run in from the outer ring, 25% faster)
+  const T_NODE = T_HIT - 0.4;     // defense node pops up only when the threat is already close
   const T_OUT = T_HIT + 0.75;     // node leaves
   const T_END = T_OUT + 0.35;
   const ICON_R = 12;              // half-size of the outlined icon
+  const RING_R = 22;              // dashed circle around the icon; the red aim arc sits on it
 
   class Attack {
     constructor(theta) {
@@ -246,14 +315,13 @@
       this.N = { x: O.x + c * R0, y: O.y + s * R0 };
       this.node = makeNode(pick(DEFENSES), this.N.x, this.N.y);
 
-      // the threat shows up outside the ring, slightly off-axis, and flies at the node
-      const off = rand(-0.14, 0.14);
-      const start = Math.max(R0 + NODE_R + ICON_R + 40, Math.min(R0 + 130, edgeDist(theta + off, 28)));
-      this.S = { x: O.x + Math.cos(theta + off) * start, y: O.y + Math.sin(theta + off) * start };
+      // the threat shows up further out on the same line and flies straight down it at the node
+      const start = Math.max(R0 + NODE_R + RING_R + 26, Math.min(G.outer, edgeDist(theta, 28)));
+      this.S = { x: O.x + c * start, y: O.y + s * start };
       const dx = this.S.x - this.N.x, dy = this.S.y - this.N.y, L = Math.hypot(dx, dy) || 1;
       this.u = { x: dx / L, y: dy / L };                            // node → threat
       const at = (d) => ({ x: this.N.x + this.u.x * d, y: this.N.y + this.u.y * d });
-      this.Tc = at(NODE_R + ICON_R + 2);                            // icon edge touches the node
+      this.Tc = at(NODE_R + RING_R + 1);                            // the red arc touches the node
       this.front = at(NODE_R + 2);
       this.c = { ...this.S };
       this.age = 0;
@@ -283,9 +351,11 @@
         // contact: the icon itself shatters, starting from the point that touched
         this.hit = true;
         this.flash = 1;
+        if (FX === 'ascii') this.parts = toGlyphs(this.parts, this.u);   // the icon turns into characters
+        const hold = FX === 'ascii' ? 0.08 : 0, speed = FX === 'ascii' ? 220 : 300;
         for (const p of this.parts) {
           const px = this.c.x + p.ox, py = this.c.y + p.oy;
-          p.at = T_HIT + Math.hypot(px - this.front.x, py - this.front.y) / 300 + rand(0, 0.03);
+          p.at = T_HIT + hold + Math.hypot(px - this.front.x, py - this.front.y) / speed + rand(0, 0.03);
         }
         onImpact(this);
       }
@@ -293,6 +363,7 @@
 
       let alive = 0;
       for (const p of this.parts) {
+        if (p.ch && (p.swap -= dt) <= 0) { p.ch = pick(GLYPHS); p.swap = rand(0.04, 0.1); }   // scramble
         if (!p.free) {
           p.x = this.c.x + p.ox;
           p.y = this.c.y + p.oy;
@@ -301,7 +372,7 @@
             // drift away from the node, mostly outward, a little sideways
             const dx = p.x - this.N.x, dy = p.y - this.N.y, L = Math.hypot(dx, dy) || 1;
             const nx = dx / L, ny = dy / L;
-            const out = rand(25, 110), side = rand(-45, 45);
+            const out = (p.ch ? rand(18, 70) : rand(25, 110)) * 1.25, side = (p.ch ? rand(-25, 25) : rand(-45, 45)) * 1.25;
             p.vx = nx * out - ny * side;
             p.vy = ny * out + nx * side;
           }
@@ -324,7 +395,7 @@
 
     arc() {
       const a = this.age - T_NODE;
-      const grow = easeOut(a / 0.45) * 0.3;
+      const grow = easeOut(a / 0.45) * 0.48;   // half-angle of the green arc: wide, reaching well along the ring
       const shrink = 1 - easeIn((this.age - T_OUT) / 0.35);
       drawArc(this.theta, grow * Math.max(0, shrink), (0.75 + this.flash * 0.25) * Math.max(0, shrink));
     }
@@ -333,10 +404,23 @@
       const a = this.age;
       const { c } = this;
 
-      // 1) outlined red icon with a small aim arc facing the node
+      // 1) outlined red icon inside a dashed grey circle, with a red aim arc on the circle facing the node
       const outlineA = clamp(a / T_APPEAR, 0, 1);
+      const sc = lerp(0.6, 1, easeOut(a / T_APPEAR));
+      const ringA = outlineA * (1 - clamp((a - T_HIT) / 0.2, 0, 1));   // the dashed circle fades as it shatters
+      if (ringA > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = ringA;
+        // solid white disc so the background lines don't show through the circle
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(c.x, c.y, RING_R * sc, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#c9cfcc';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3.5]);
+        ctx.beginPath(); ctx.arc(c.x, c.y, RING_R * sc, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
       if (!this.hit) {
-        const sc = lerp(0.6, 1, easeOut(a / T_APPEAR));
         ctx.save();
         ctx.translate(c.x, c.y);
         ctx.globalAlpha = outlineA;
@@ -344,7 +428,7 @@
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(0, 0, (ICON_R + 7) * sc, this.dir - 0.5, this.dir + 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, RING_R * sc, this.dir - 0.55, this.dir + 0.55); ctx.stroke();
         ctx.scale(sc, sc);
         ctx.translate(-12, -12);
         ctx.lineWidth = 1.8;
@@ -353,8 +437,22 @@
       }
       if (!this.hit) return;
 
-      // 2) after contact: the icon's own pixels break off and drift away as pixel glyphs
+      // 2) after contact: the icon breaks apart
       ctx.fillStyle = RED;
+      if (FX === 'ascii') {
+        // scrambling characters on a grid, stepping outward and fading
+        ctx.font = '700 6.4px "JetBrains Mono", ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const p of this.parts) {
+          const q = p.free ? p.life / p.max : 0;
+          if (q >= 1 || (p.free && Math.random() < 0.1)) continue;
+          ctx.globalAlpha = p.a * (1 - q * q);
+          ctx.fillText(p.ch, snap(p.x), snap(p.y));
+        }
+        ctx.globalAlpha = 1;
+        return;
+      }
       const g = 2.2;                                            // pixel grid for the broken-off bits
       for (const p of this.parts) {
         if (!p.free) {
@@ -381,54 +479,76 @@
       const { O, R0, box } = G;
       const c = Math.cos(theta), s = Math.sin(theta);
       this.N = { x: O.x + c * R0, y: O.y + s * R0 };
-      this.node = makeNode('user', this.N.x, this.N.y);
-      // where the ray from the node to the centre reaches the CPU board
+      // the visitor starts further out on the same line, like a threat, and flies straight in
+      const start = Math.max(R0 + NODE_R + RING_R + 26, Math.min(G.outer, edgeDist(theta, 28)));
+      this.S = { x: O.x + c * start, y: O.y + s * start };
+      // where the line reaches the CPU board
       let t = Infinity;
       if (Math.abs(c) > 1e-3) t = Math.min(t, (box.r - O.x) / Math.abs(c));
       if (Math.abs(s) > 1e-3) t = Math.min(t, (box.b - O.y) / Math.abs(s));
-      this.B = { x: O.x + c * t, y: O.y + s * t };
+      this.tEdge = t;
+      this.B = { x: O.x + c * t * 0.8, y: O.y + s * t * 0.8 };   // goes in underneath the CPU
+      // speed on arrival at the ring = end speed of the fly-in curve (derivative 1.7 at t = 1)
+      const vIn = 1.7 * Math.hypot(this.N.x - this.S.x, this.N.y - this.S.y) / (T_HIT - 0.2);
+      this.tRun = Math.hypot(this.B.x - this.N.x, this.B.y - this.N.y) / vIn;
+      this.dir = theta + Math.PI;               // the green aim arc faces the way it is heading
+      this.c = { ...this.S };
       this.age = 0;
+      this.passed = false;
       this.arrived = false;
     }
 
     update(dt) {
       this.age += dt;
-      if (!this.arrived && this.age >= 1.15) { this.arrived = true; onVisit(); }
-      styleNode(this.node, this.age, 1.45);
-      this.done = this.age >= 1.8;
-      if (this.done) this.node.remove();
+      const a = this.age;
+      if (a < T_HIT) {
+        // fly in speeding up, exactly like a threat
+        const t = clamp((a - 0.2) / (T_HIT - 0.2), 0, 1);
+        const k = 0.3 * t + 0.7 * t * t;
+        this.c = { x: lerp(this.S.x, this.N.x, k), y: lerp(this.S.y, this.N.y, k) };
+      } else {
+        // the node lets it through: it passes on to the CPU
+        // keeps the speed it arrived with (no slowing down) until it is under the CPU
+        const q = clamp((a - T_HIT) / this.tRun, 0, 1);
+        this.c = { x: lerp(this.N.x, this.B.x, q), y: lerp(this.N.y, this.B.y, q) };
+      }
+      if (!this.arrived && a >= T_HIT + this.tRun * 0.85) { this.arrived = true; onVisit(); }
+      this.done = a >= T_HIT + this.tRun + 0.05;
     }
 
-    arc() {
-      const a = this.age;
-      const shrink = 1 - easeIn((a - 1.45) / 0.3);
-      drawArc(this.theta, easeOut(a / 0.4) * 0.16 * Math.max(0, shrink), 0.6 * Math.max(0, shrink));
-    }
+    arc() {}
 
     draw() {
-      const a = this.age;
-      const q = clamp((a - 0.35) / 0.8, 0, 1);
-      if (q <= 0) return;
-      const e = q < 0.5 ? 2 * q * q : 1 - Math.pow(-2 * q + 2, 2) / 2;
-      const sx = this.N.x + (this.B.x - this.N.x) * (NODE_R / Math.hypot(this.B.x - this.N.x, this.B.y - this.N.y));
-      const sy = this.N.y + (this.B.y - this.N.y) * (NODE_R / Math.hypot(this.B.x - this.N.x, this.B.y - this.N.y));
-      const x = lerp(sx, this.B.x, e), y = lerp(sy, this.B.y, e);
-      const fade = 1 - clamp((a - 1.2) / 0.4, 0, 1);
-
-      // trail
-      const grad = ctx.createLinearGradient(sx, sy, x, y);
-      grad.addColorStop(0, 'rgba(34,197,94,0)');
-      grad.addColorStop(1, `rgba(34,197,94,${0.7 * fade})`);
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(x, y); ctx.stroke();
-      // packet
+      const a = this.age, { c } = this;
+      const appear = clamp(a / T_APPEAR, 0, 1);
+      const sc = lerp(0.6, 1, easeOut(a / T_APPEAR));
+      // fades out the closer it gets to the CPU: full strength at the ring, gone at the board edge
+      const dist = Math.hypot(c.x - G.O.x, c.y - G.O.y);
+      const fade = appear * clamp((dist - this.tEdge) / (G.R0 - this.tEdge), 0, 1);
+      if (fade <= 0.01) return;
+      ctx.save();
       ctx.globalAlpha = fade;
-      ctx.fillStyle = 'rgba(34,197,94,.25)';
-      ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#16a34a';
-      ctx.fillRect(x - 3, y - 3, 6, 6);
-      ctx.globalAlpha = 1;
+      // dashed grey circle on a solid white disc, like the threats
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(c.x, c.y, RING_R * sc, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c9cfcc';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3.5]);
+      ctx.beginPath(); ctx.arc(c.x, c.y, RING_R * sc, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      // green aim arc and the person icon in the green → lime gradient
+      const g = ctx.createLinearGradient(0, c.y - 12 * sc, 0, c.y + 12 * sc);
+      g.addColorStop(0, '#119a55'); g.addColorStop(1, '#8fd418');
+      ctx.strokeStyle = g;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(c.x, c.y, RING_R * sc, this.dir - 0.55, this.dir + 0.55); ctx.stroke();
+      ctx.translate(c.x, c.y);
+      ctx.scale(sc, sc);
+      ctx.translate(-12, -12);
+      ctx.lineWidth = 1.8;
+      ctx.stroke(userPath);
+      ctx.restore();
     }
   }
 
@@ -438,29 +558,14 @@
   const rings = [];   // green ripple around a node on impact
 
   function onImpact(atk) {
-    rings.push({ x: atk.N.x, y: atk.N.y, age: 0 });
-    pulse(secureEl, 'rgba(34,197,94,.22)');
-    cpuGlow.animate([{ opacity: 0.55 }, { opacity: 1, offset: 0.15 }, { opacity: 0.55 }], { duration: 700, easing: 'ease-out' });
-    wave = 0;   // ripple of green across the die
+    cpuGlow.animate([{ opacity: 0.85 }, { opacity: 1, offset: 0.15 }, { opacity: 0.85 }], { duration: 700, easing: 'ease-out' });
     onBlocked(atk.t);
   }
 
   function onVisit() {
-    pulse(workersEl, 'rgba(249,115,22,.2)');
     users += randInt(1, 3);
     usersEl.textContent = (users / 1000).toFixed(1) + 'K';
     [cpuLed, cpuLedGlow].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }], { duration: 260, iterations: 2 }));
-  }
-
-  function pulse(el, glow) {
-    el.animate(
-      [
-        { transform: 'translate(-50%,-50%) scale(1)' },
-        { transform: 'translate(-50%,-50%) scale(1.06)', boxShadow: `0 0 0 6px ${glow}`, offset: 0.35 },
-        { transform: 'translate(-50%,-50%) scale(1)' },
-      ],
-      { duration: 480, easing: 'ease-out' }
-    );
   }
 
   function drawRipples(dt) {
@@ -470,7 +575,7 @@
       const q = r.age / 0.6;
       if (q >= 1) { rings.splice(i, 1); continue; }
       ctx.globalAlpha = (1 - q) * 0.7;
-      ctx.strokeStyle = GREEN;
+      ctx.strokeStyle = ACCENT;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(r.x, r.y, NODE_R + 4 + easeOut(q) * 22, 0, Math.PI * 2);
@@ -566,42 +671,18 @@
   let attackIn = 0.2, visitIn = 1.2;
   let lastAngle = null;
 
-  // pick a free spot on the ring: away from anything active, from a different side than last time
+  // nodes only ever sit where the 8 lines (| - X) cross the defense ring
+  const SLOTS = Array.from({ length: 8 }, (_, k) => (k * Math.PI) / 4);
   function freeAngle(roomOutside) {
-    for (let i = 0; i < 40; i++) {
-      const a = rand(-Math.PI, Math.PI);
-      if (events.some((e) => angDiff(e.theta, a) < 0.85)) continue;
-      if (lastAngle !== null && angDiff(lastAngle, a) < 1.0) continue;
-      if (roomOutside && edgeDist(a, 30) < G.R0 + NODE_R + ICON_R * 2 + 40) continue;
-      lastAngle = a;
-      return a;
-    }
-    return null;
-  }
-
-  // die activity: a few dots blink at random, and a green wave sweeps across after a block
-  let blinkIn = 0, wave = -1;
-  function dieActivity(dt) {
-    blinkIn -= dt;
-    if (blinkIn <= 0) {
-      blinkIn = rand(0.08, 0.22);
-      const d = pick(cpuDots);
-      d.classList.add('on');
-      setTimeout(() => d.classList.remove('on'), rand(120, 360));
-    }
-    if (wave >= 0) {
-      wave += dt * 26;
-      const k = Math.floor(wave);
-      for (let i = 0; i < cpuDots.length; i++) {
-        const x = i % 7, y = (i / 7) | 0;
-        if (x + y === k) {
-          const d = cpuDots[i];
-          d.classList.add('on');
-          setTimeout(() => d.classList.remove('on'), 140);
-        }
-      }
-      if (k > 12) wave = -1;
-    }
+    // keep a free slot between active nodes: never the same slot or a neighbouring one (45° away)
+    const open = SLOTS.filter((a) =>
+      !events.some((e) => angDiff(e.theta, a) < Math.PI / 4 + 0.1) &&
+      (lastAngle === null || angDiff(lastAngle, a) > 0.1) &&
+      (!roomOutside || edgeDist(a, 30) >= G.R0 + NODE_R + RING_R + 24));
+    if (!open.length) return null;
+    const a = pick(open);
+    lastAngle = a;
+    return a;
   }
 
   let last = performance.now();
@@ -617,7 +698,7 @@
       attackIn = reduceMotion ? rand(2.5, 3.5) : rand(0.75, 1.35);
     }
     if (visitIn <= 0) {
-      const a = freeAngle(false);
+      const a = freeAngle(true);
       if (a !== null) events.push(new Visit(a));
       visitIn = rand(1.8, 3.2);
     }
@@ -628,7 +709,6 @@
     for (const e of events) e.arc();
     drawRipples(dt);
     for (const e of events) e.draw();
-    dieActivity(dt);
 
     requestAnimationFrame(frame);
   }
@@ -636,7 +716,7 @@
   layout();
   new ResizeObserver(() => {
     layout();
-    events.forEach((e) => e.node.remove());
+    events.forEach((e) => e.node && e.node.remove());
     events = [];
   }).observe(stage);
   requestAnimationFrame((t) => { last = t; frame(t); });
