@@ -17,7 +17,13 @@
   const ctx = canvas.getContext('2d');
   const ringsEl = $('#rings');
   const nodesEl = $('#nodes');
-  const browserEl = $('#browser');
+  const cpuWrap = $('#cpuWrap');
+  const cpuSvg = $('#cpu');
+  buildCPU(cpuSvg);
+  const cpuGlow = $('#cpuGlow');
+  const cpuLed = $('#cpuLed');
+  const cpuLedGlow = $('#cpuLedGlow');
+  const cpuDots = [...cpuSvg.querySelectorAll('.cpu-dot')];
   const secureEl = $('#secure');
   const workersEl = $('#workers');
 
@@ -114,7 +120,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Layout: app in the middle, rings + spokes around it                 */
+  /* Layout: CPU in the middle, rings + spokes around it                 */
   /* ------------------------------------------------------------------ */
   let W = 0, H = 0, DPR = 1;
   let G = null;   // geometry
@@ -133,13 +139,13 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
     const O = { x: W / 2, y: H / 2 };
-    const bw = clamp(W * 0.42, 210, 320);
-    const bh = Math.round(bw * 0.6);
-    browserEl.style.width = bw + 'px';
-    browserEl.style.height = bh + 'px';
-    place(browserEl, O.x - bw / 2, O.y - bh / 2);
+    const bw = clamp(W * 0.38, 200, 290);
+    const bh = Math.round(bw * CPU_ASPECT);
+    cpuWrap.style.width = bw + 'px';
+    cpuWrap.style.height = bh + 'px';
+    place(cpuWrap, O.x - bw / 2, O.y - bh / 2);
 
-    // the ring the defenses live on: clear of the app window, with room outside for threats
+    // the ring the defenses live on: clear of the CPU, with room outside for threats
     const halfDiag = Math.hypot(bw / 2, bh / 2);
     const R0 = Math.max(halfDiag + 34, Math.min(W, H) / 2 - 92);
     G = { O, bw, bh, R0, box: { l: O.x - bw / 2, r: O.x + bw / 2, t: O.y - bh / 2, b: O.y + bh / 2 } };
@@ -376,7 +382,7 @@
       const c = Math.cos(theta), s = Math.sin(theta);
       this.N = { x: O.x + c * R0, y: O.y + s * R0 };
       this.node = makeNode('user', this.N.x, this.N.y);
-      // where the ray from the node to the centre enters the app window
+      // where the ray from the node to the centre reaches the CPU board
       let t = Infinity;
       if (Math.abs(c) > 1e-3) t = Math.min(t, (box.r - O.x) / Math.abs(c));
       if (Math.abs(s) > 1e-3) t = Math.min(t, (box.b - O.y) / Math.abs(s));
@@ -434,13 +440,16 @@
   function onImpact(atk) {
     rings.push({ x: atk.N.x, y: atk.N.y, age: 0 });
     pulse(secureEl, 'rgba(34,197,94,.22)');
+    cpuGlow.animate([{ opacity: 0.55 }, { opacity: 1, offset: 0.15 }, { opacity: 0.55 }], { duration: 700, easing: 'ease-out' });
+    wave = 0;   // ripple of green across the die
     onBlocked(atk.t);
   }
 
   function onVisit() {
     pulse(workersEl, 'rgba(249,115,22,.2)');
     users += randInt(1, 3);
-    usersEl.textContent = (users / 1000).toFixed(1) + 'k';
+    usersEl.textContent = (users / 1000).toFixed(1) + 'K';
+    [cpuLed, cpuLedGlow].forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0.15 }, { opacity: 1 }], { duration: 260, iterations: 2 }));
   }
 
   function pulse(el, glow) {
@@ -475,8 +484,8 @@
   /* ------------------------------------------------------------------ */
   const countEl = $('#count');
   const sessionEl = $('#sessionCount');
-  const tileEl = $('#tileBlocked');
-  const usersEl = $('#tileUsers');
+  const tileEl = $('#cpuBlocked');
+  const usersEl = $('#cpuUsers');
   const barsEl = $('#bars');
   const logEl = $('#log');
   let total = 12847, session = 0, tile = 320, users = 8100, barHits = 0;
@@ -509,7 +518,7 @@
     total++; session++; tile++;
     countEl.textContent = fmt(total);
     sessionEl.textContent = '+' + session;
-    tileEl.textContent = fmt(tile);
+    tileEl.textContent = String(tile).padStart(4, '0');
 
     const last = barsEl.lastElementChild;
     barHits++;
@@ -528,12 +537,7 @@
   }
 
   (function decorate() {
-    let pts = [], y = 40;
-    for (let i = 0; i <= 30; i++) { y = clamp(y + rand(-9, 9), 10, 62); pts.push(`${i * 10},${y.toFixed(1)}`); }
-    $('#miniChart').innerHTML =
-      `<polyline points="${pts.join(' ')}" fill="none" stroke="#d1d5db" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`;
-
-    pts = []; y = 30;
+    let pts = [], y = 30;
     for (let i = 0; i <= 40; i++) { y = clamp(y + rand(-6, 6), 8, 42); pts.push(`${i * 5},${y.toFixed(1)}`); }
     $('#spark').innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#0e1419" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
 
@@ -575,6 +579,31 @@
     return null;
   }
 
+  // die activity: a few dots blink at random, and a green wave sweeps across after a block
+  let blinkIn = 0, wave = -1;
+  function dieActivity(dt) {
+    blinkIn -= dt;
+    if (blinkIn <= 0) {
+      blinkIn = rand(0.08, 0.22);
+      const d = pick(cpuDots);
+      d.classList.add('on');
+      setTimeout(() => d.classList.remove('on'), rand(120, 360));
+    }
+    if (wave >= 0) {
+      wave += dt * 26;
+      const k = Math.floor(wave);
+      for (let i = 0; i < cpuDots.length; i++) {
+        const x = i % 7, y = (i / 7) | 0;
+        if (x + y === k) {
+          const d = cpuDots[i];
+          d.classList.add('on');
+          setTimeout(() => d.classList.remove('on'), 140);
+        }
+      }
+      if (k > 12) wave = -1;
+    }
+  }
+
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.05, (now - last) / 1000);
@@ -599,6 +628,7 @@
     for (const e of events) e.arc();
     drawRipples(dt);
     for (const e of events) e.draw();
+    dieActivity(dt);
 
     requestAnimationFrame(frame);
   }
