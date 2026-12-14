@@ -234,3 +234,15 @@ header p {
   .perf, .log { grid-column: auto; }
   .stat, .log { min-height: 300px; }
 }
+
+/* ---------- Two bentos side by side ---------- */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; }
+.bento { display: flex; flex-direction: column; }
+.bento .stage { flex: none; aspect-ratio: 1 / 0.92; min-height: 0; }
+.bento-copy { text-align: center; padding: 22px 32px 34px; border-top: 1px solid var(--line); }
+.bento-copy h3 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.bento-copy p { margin: 8px auto 0; max-width: 360px; font-size: 14.5px; line-height: 1.55; color: var(--muted); }
+.flow-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (max-width: 860px) {
+  .pair { grid-template-columns: 1fr; }
+}

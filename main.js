@@ -585,84 +585,16 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Side cards: counter, bars, live log                                 */
+  /* Counters printed on the CPU                                         */
   /* ------------------------------------------------------------------ */
-  const countEl = $('#count');
-  const sessionEl = $('#sessionCount');
   const tileEl = $('#cpuBlocked');
   const usersEl = $('#cpuUsers');
-  const barsEl = $('#bars');
-  const logEl = $('#log');
-  let total = 12847, session = 0, tile = 320, users = 8100, barHits = 0;
+  let tile = 320, users = 8100;
 
-  const NBARS = 26;
-  for (let i = 0; i < NBARS; i++) {
-    const b = document.createElement('i');
-    b.style.height = (i === NBARS - 1 ? 12 : rand(22, 92)) + '%';
-    barsEl.appendChild(b);
-  }
-
-  const REGIONS = ['FRA', 'IAD', 'SIN', 'GRU', 'NRT', 'LHR', 'SYD', 'BOM', 'AMS', 'SFO'];
-  const NETS = ['203.0.113', '198.51.100', '192.0.2'];
-
-  function addLog(t, animate = true) {
-    const li = document.createElement('li');
-    li.className = 'row';
-    if (!animate) li.style.animation = 'none';
-    const time = new Date().toLocaleTimeString('en-GB');
-    li.innerHTML = `<span class="ico">${svgIcon(t.icon)}</span>
-      <div style="min-width:0"><div class="t">${t.name}</div>
-      <div class="m">${pick(NETS)}.${randInt(2, 254)} · ${pick(REGIONS)} · ${time}</div></div>
-      <span class="badge">Blocked</span>`;
-    logEl.prepend(li);
-    while (logEl.children.length > 5) logEl.lastElementChild.remove();
-  }
-  for (let i = 0; i < 4; i++) addLog(pick(THREATS), false);
-
-  function onBlocked(t) {
-    total++; session++; tile++;
-    countEl.textContent = fmt(total);
-    sessionEl.textContent = '+' + session;
+  function onBlocked() {
+    tile++;
     tileEl.textContent = String(tile).padStart(4, '0');
-
-    const last = barsEl.lastElementChild;
-    barHits++;
-    last.style.height = Math.min(100, 12 + barHits * 16) + '%';
-    last.classList.add('hot');
-    setTimeout(() => last.classList.remove('hot'), 350);
-    if (barHits >= 5) {
-      barHits = 0;
-      barsEl.firstElementChild.remove();
-      const b = document.createElement('i');
-      b.style.height = '4%';
-      barsEl.appendChild(b);
-      requestAnimationFrame(() => (b.style.height = '12%'));
-    }
-    addLog(t);
   }
-
-  (function decorate() {
-    let pts = [], y = 30;
-    for (let i = 0; i <= 40; i++) { y = clamp(y + rand(-6, 6), 8, 42); pts.push(`${i * 5},${y.toFixed(1)}`); }
-    $('#spark').innerHTML = `<polyline points="${pts.join(' ')}" fill="none" stroke="#0e1419" stroke-width="1.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
-
-    const dots = $('#dots');
-    for (let i = 0; i < 48; i++) {
-      const d = document.createElement('i');
-      if (Math.random() < 0.6) {
-        d.className = 'on' + (Math.random() < 0.25 ? ' ping' : '');
-        d.style.animationDelay = rand(0, 2.4).toFixed(2) + 's';
-      }
-      dots.appendChild(d);
-    }
-
-    const ticks = $('#ticks');
-    for (let i = 0; i < 45; i++) {
-      const tk = document.createElement('i');
-      if (i === 31) tk.className = 'warn';
-      ticks.appendChild(tk);
-    }
-  })();
 
   /* ------------------------------------------------------------------ */
   /* Scheduler + main loop                                               */

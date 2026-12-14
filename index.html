@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Bento 01 · Security</title>
+  <title>Bento · Secure &amp; connected</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
@@ -21,84 +21,41 @@
   </svg>
   <main class="wrap">
     <header>
-      <span class="eyebrow">Bento 01 · Security</span>
-      <h1>Threats dissolve before they ever reach your app.</h1>
-      <p>Every request is inspected at the edge. Malicious traffic hits the firewall and falls apart on contact, while clean traffic flows straight through.</p>
+      <span class="eyebrow">Bento · Platform</span>
+      <h1>Secure by default. Connected by design.</h1>
+      <p>Everything you need to ship an app with confidence: threats stopped at the edge, and every tool in your stack wired into one flow.</p>
     </header>
 
-    <section class="grid">
-      <!-- Hero: CPU in the middle, defenses on the rings, threats dissolve on contact -->
-      <article class="card hero">
-        <div class="card-copy">
-          <h3>Edge firewall</h3>
-          <p>Bots, injections and malware are stopped at the perimeter, milliseconds before your origin.</p>
-        </div>
+    <section class="pair">
+      <!-- Bento 01: edge firewall -->
+      <article class="card bento">
         <div class="stage" id="stage">
           <svg id="rings" aria-hidden="true"></svg>
-
           <div class="cpu" id="cpuWrap" aria-hidden="true"><svg id="cpu"></svg></div>
-
           <canvas id="fx" aria-hidden="true"></canvas>
           <div id="nodes" aria-hidden="true"></div>
         </div>
-      </article>
-
-      <!-- Bento 02: high performance -->
-      <article class="card perf">
-        <div class="card-copy">
-          <h3>Fast by default</h3>
-          <p>Every request is answered from the closest edge, in single-digit milliseconds.</p>
+        <div class="bento-copy">
+          <h3>Edge Firewall</h3>
+          <p>Bots, injections and malware are stopped at the perimeter, milliseconds before your origin.</p>
         </div>
-        <div class="gauge-wrap">
-          <svg id="gauge" viewBox="0 0 240 240" aria-hidden="true"></svg>
-          <div class="gauge-read"><b id="gaugeMs">12</b><span>ms</span><em>p95 latency</em></div>
+      </article>
+
+      <!-- Bento 02: connected workflow -->
+      <article class="card bento">
+        <div class="stage flow-stage" id="flowStage">
+          <svg id="flow" aria-hidden="true"></svg>
         </div>
-        <ul class="lanes" id="lanes" aria-hidden="true"></ul>
-        <div class="perf-tiles">
-          <div><b id="pTtfb">38</b><span>ms TTFB</span></div>
-          <div><b id="pHit">98.7</b><span>% cache hit</span></div>
-          <div><b id="pRps">42.1</b><span>k req/s</span></div>
+        <div class="bento-copy">
+          <h3>Connected Workflows</h3>
+          <p>Plug in the tools you already use. Every event flows through one secure hub.</p>
         </div>
-        <svg class="perf-spark" id="perfSpark" viewBox="0 0 300 56" preserveAspectRatio="none" aria-hidden="true"></svg>
-      </article>
-
-      <!-- Live counter -->
-      <article class="card stat">
-        <div class="label">Threats blocked <span class="muted">· 24h</span></div>
-        <div class="big" id="count">12,847</div>
-        <div class="delta"><span id="sessionCount">+0</span> since you opened this page</div>
-        <div class="bars" id="bars"></div>
-      </article>
-
-      <!-- Live log -->
-      <article class="card log">
-        <div class="label"><i class="live"></i>Live activity</div>
-        <ul id="log"></ul>
-      </article>
-
-      <!-- Small cards -->
-      <article class="card small">
-        <div class="label">Inspection latency</div>
-        <div class="mid"><b>12</b><span>ms p95</span></div>
-        <svg class="spark" id="spark" viewBox="0 0 200 48" preserveAspectRatio="none"></svg>
-      </article>
-
-      <article class="card small">
-        <div class="label">Edge regions</div>
-        <div class="mid"><b>38</b><span>cities</span></div>
-        <div class="dots" id="dots"></div>
-      </article>
-
-      <article class="card small">
-        <div class="label">Uptime · 90 days</div>
-        <div class="mid"><b>99.999</b><span>%</span></div>
-        <div class="ticks" id="ticks"></div>
       </article>
     </section>
   </main>
 
   <script src="cpu.js"></script>
   <script src="main.js"></script>
-  <script src="perf.js"></script>
+  <script src="workflow.js"></script>
 </body>
 </html>
